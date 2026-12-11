@@ -862,6 +862,10 @@ main.no-bio {
   font-weight: 700;
   color: var(--link);
 }
+/* a logo that is its own badge (experience.yml `logo_fill`) fills the tile */
+.timeline-logo.is-fill {
+  padding: 2px;
+}
 /* companies under this one (experience.yml `subsidiaries`): a column on
    the right of the parent's card, behind a dashed divider */
 .timeline-subs {

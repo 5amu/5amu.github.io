@@ -10,6 +10,7 @@
 #   - role: Job title                    (required)
 #     company: Company name              (required)
 #     logo: /assets/img/logos/x.png      (optional, square-ish; shown on a white tile)
+#     logo_fill: true                    (optional; the logo fills its tile, for round badges)
 #     start: "2021-03"                   (YYYY-MM, quoted; shown as "Mar 2021")
 #     end: "2023-06"                     (YYYY-MM, quoted; omit = present)
 #     industries: [fintech, banking]     (optional; shown as #tags on the card)
@@ -68,5 +69,6 @@
 - role: "Founder & CEO"
   company: Hiraet
   logo: /assets/img/logos/hiraet.svg
+  logo_fill: true
   start: "2026-12"
   industries: [ai]

@@ -190,6 +190,7 @@
                   <h3 class="timeline-role">{{ job.role }}</h3>
                   <p class="timeline-company">{{ job.company }}</p>
                   {% if job.industries.size > 0 %}<ul class="timeline-tags" aria-label="Industries">{% for industry in job.industries %}<li class="tag">#{{ industry }}</li>{% endfor %}</ul>{% endif %}
+                  </div>
                   {% if job.subsidiaries.size > 0 %}
                   <ul class="timeline-subs" aria-label="Subsidiaries">
                     {% for sub in job.subsidiaries %}
@@ -204,7 +205,6 @@
                     {% endfor %}
                   </ul>
                   {% endif %}
-                  </div>
                 </div>
               </li>
               {% endfor %}

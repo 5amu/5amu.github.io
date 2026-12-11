@@ -862,12 +862,20 @@ main.no-bio {
   font-weight: 700;
   color: var(--link);
 }
-/* companies under this one (experience.yml `subsidiaries`), inside its card */
+/* companies under this one (experience.yml `subsidiaries`): a column on
+   the right of the parent's card, behind a dashed divider */
 .timeline-subs {
-  margin: 10px 0 0;
-  padding: 8px 0 0;
+  flex: 0 1 auto;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  padding: 0 0 0 14px;
   list-style: none;
-  border-top: 2px dashed var(--line);
+  border-left: 2px dashed var(--line);
 }
 .timeline-sub {
   display: flex;
@@ -877,9 +885,6 @@ main.no-bio {
 .timeline-subs[hidden],
 .timeline-sub[hidden] {
   display: none;
-}
-.timeline-sub + .timeline-sub {
-  margin-top: 8px;
 }
 .timeline-sub-logo {
   flex: 0 0 auto;
@@ -900,10 +905,12 @@ main.no-bio {
   line-height: 1.25;
 }
 .timeline-sub-role {
+  display: block;
   font-family: var(--font-sans);
   font-weight: 700;
 }
 .timeline-sub-company {
+  display: block;
   font-weight: 700;
   color: var(--link);
 }
@@ -1711,5 +1718,24 @@ ul.skill-list {
     width: 48px;
     height: 48px;
     padding: 5px;
+  }
+  .timeline-subs {
+    flex-shrink: 0;
+    padding-left: 10px;
+  }
+  .timeline-sub-logo {
+    width: 32px;
+    height: 32px;
+    padding: 3px;
+  }
+  /* only the logo fits beside the parent here: the text stays for
+     screen readers */
+  .timeline-sub-body {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

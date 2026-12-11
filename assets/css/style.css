@@ -867,6 +867,9 @@ main.no-bio {
   font-size: 0.7em;
   color: var(--muted);
 }
+.timeline-note strong {
+  color: var(--link);
+}
 .timeline-tags {
   display: flex;
   flex-wrap: wrap;

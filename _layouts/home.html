@@ -189,7 +189,9 @@
                   <p class="timeline-period">{% if job.start %}<time datetime="{{ job.start }}">{{ job.start | append: "-01" | date: "%b %Y" }}</time> - {% endif %}{% if job.end %}<time datetime="{{ job.end }}">{{ job.end | append: "-01" | date: "%b %Y" }}</time>{% else %}present{% endif %}</p>
                   <h3 class="timeline-role">{{ job.role }}</h3>
                   <p class="timeline-company">{{ job.company }}</p>
-                  {% if job.note %}<p class="timeline-note">{{ job.note }}</p>{% endif %}
+                  {% if job.parent %}<p class="timeline-note">Subsidiary of <strong>{{ job.parent }}</strong></p>{% endif %}
+                  {% assign subsidiaries = site.data.experience | where: "parent", job.company | map: "company" | uniq %}
+                  {% if subsidiaries.size > 0 %}<p class="timeline-note">Parent of <strong>{{ subsidiaries | join: ", " }}</strong></p>{% endif %}
                   {% if job.industries.size > 0 %}<ul class="timeline-tags" aria-label="Industries">{% for industry in job.industries %}<li class="tag">#{{ industry }}</li>{% endfor %}</ul>{% endif %}
                   </div>
                 </div>

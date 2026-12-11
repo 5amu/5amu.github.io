@@ -862,12 +862,49 @@ main.no-bio {
   font-weight: 700;
   color: var(--link);
 }
-.timeline-note {
-  margin: 1px 0 0;
-  font-size: 0.7em;
-  color: var(--muted);
+/* companies under this one (experience.yml `subsidiaries`), inside its card */
+.timeline-subs {
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+  list-style: none;
+  border-top: 2px dashed var(--line);
 }
-.timeline-note strong {
+.timeline-sub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.timeline-subs[hidden],
+.timeline-sub[hidden] {
+  display: none;
+}
+.timeline-sub + .timeline-sub {
+  margin-top: 8px;
+}
+.timeline-sub-logo {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  object-fit: contain;
+  background: var(--logo-plate);
+  mix-blend-mode: var(--logo-blend);
+  border: 2px solid var(--line);
+}
+.timeline-sub-body {
+  min-width: 0;
+}
+.timeline-sub-title {
+  margin: 1px 0 0;
+  font-size: 0.85em;
+  line-height: 1.25;
+}
+.timeline-sub-role {
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+.timeline-sub-company {
+  font-weight: 700;
   color: var(--link);
 }
 .timeline-tags {

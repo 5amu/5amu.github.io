@@ -182,17 +182,28 @@
               {% endfor %}
               {% if first_col < 0 %}{% assign first_col = job_col %}{% endif %}
               {% if link_col >= 0 %}{% assign path_class = " is-link" %}{% assign path_from = link_col %}{% elsif job_lane > 0 %}{% assign path_class = " is-branch" %}{% assign path_from = first_col %}{% else %}{% assign path_class = "" %}{% assign path_from = job_col %}{% endif %}
-              <li class="timeline-item{% unless job.end %} is-current{% endunless %}{{ path_class }}" data-col="{{ job_col }}" data-first="{{ first_col }}" style="grid-column: {{ job_col | plus: 1 }}; grid-row: {{ job_lane | plus: 1 }}; --lane: {{ job_lane }}; --back: {{ job_col | minus: path_from }}">
+              <li class="timeline-item{% unless job.end %} is-current{% endunless %}{{ path_class }}" data-col="{{ job_col }}" data-end="{{ job_end }}" data-first="{{ first_col }}" style="grid-column: {{ job_col | plus: 1 }}; grid-row: {{ job_lane | plus: 1 }}; --lane: {{ job_lane }}; --back: {{ job_col | minus: path_from }}">
                 <div class="timeline-card">
                   {% if job.logo %}<img class="timeline-logo" src="{{ job.logo | relative_url }}" alt="" width="72" height="72" loading="lazy" />{% endif %}
                   <div class="timeline-body">
                   <p class="timeline-period">{% if job.start %}<time datetime="{{ job.start }}">{{ job.start | append: "-01" | date: "%b %Y" }}</time> - {% endif %}{% if job.end %}<time datetime="{{ job.end }}">{{ job.end | append: "-01" | date: "%b %Y" }}</time>{% else %}present{% endif %}</p>
                   <h3 class="timeline-role">{{ job.role }}</h3>
                   <p class="timeline-company">{{ job.company }}</p>
-                  {% if job.parent %}<p class="timeline-note">Subsidiary of <strong>{{ job.parent }}</strong></p>{% endif %}
-                  {% assign subsidiaries = site.data.experience | where: "parent", job.company | map: "company" | uniq %}
-                  {% if subsidiaries.size > 0 %}<p class="timeline-note">Parent of <strong>{{ subsidiaries | join: ", " }}</strong></p>{% endif %}
                   {% if job.industries.size > 0 %}<ul class="timeline-tags" aria-label="Industries">{% for industry in job.industries %}<li class="tag">#{{ industry }}</li>{% endfor %}</ul>{% endif %}
+                  {% if job.subsidiaries.size > 0 %}
+                  <ul class="timeline-subs" aria-label="Subsidiaries">
+                    {% for sub in job.subsidiaries %}
+                    <li class="timeline-sub" data-start="{{ sub.start | default: '0000-00' }}" data-end="{{ sub.end | default: '9999-99' }}">
+                      {% if sub.logo %}<img class="timeline-sub-logo" src="{{ sub.logo | relative_url }}" alt="" width="40" height="40" loading="lazy" />{% endif %}
+                      <div class="timeline-sub-body">
+                        <p class="timeline-period">{% if sub.start %}<time datetime="{{ sub.start }}">{{ sub.start | append: "-01" | date: "%b %Y" }}</time> - {% endif %}{% if sub.end %}<time datetime="{{ sub.end }}">{{ sub.end | append: "-01" | date: "%b %Y" }}</time>{% else %}present{% endif %}</p>
+                        <p class="timeline-sub-title"><span class="timeline-sub-role">{{ sub.role }}</span> <span class="timeline-sub-company">{{ sub.company }}</span></p>
+                        {% if sub.industries.size > 0 %}<ul class="timeline-tags" aria-label="Industries">{% for industry in sub.industries %}<li class="tag">#{{ industry }}</li>{% endfor %}</ul>{% endif %}
+                      </div>
+                    </li>
+                    {% endfor %}
+                  </ul>
+                  {% endif %}
                   </div>
                 </div>
               </li>
@@ -268,6 +279,11 @@
           return Math.min(colOf(item), Math.max(first, active));
         }
 
+        // a column's month: the end its positions share ("9999-99" = present)
+        function colEnd(c) {
+          return cols[c][0].getAttribute("data-end");
+        }
+
         function setActive(c) {
           if (c === active) return;
           active = c;
@@ -275,6 +291,15 @@
             var shown = shownCol(item);
             item.style.setProperty("--shift", colOf(item) - shown);
             item.classList.toggle("is-active", shown === c);
+            // subsidiaries show only in a column they were running at
+            var month = colEnd(shown);
+            var subs = item.querySelectorAll(".timeline-sub");
+            var anyShown = false;
+            Array.prototype.forEach.call(subs, function (sub) {
+              sub.hidden = sub.getAttribute("data-start") > month || sub.getAttribute("data-end") < month;
+              anyShown = anyShown || !sub.hidden;
+            });
+            if (subs.length) subs[0].parentNode.hidden = !anyShown;
           });
           buttons.forEach(function (btn) {
             var target = active + Number(btn.getAttribute("data-step"));

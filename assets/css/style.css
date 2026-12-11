@@ -862,6 +862,11 @@ main.no-bio {
   font-weight: 700;
   color: var(--link);
 }
+.timeline-note {
+  margin: 1px 0 0;
+  font-size: 0.7em;
+  color: var(--muted);
+}
 .timeline-tags {
   display: flex;
   flex-wrap: wrap;

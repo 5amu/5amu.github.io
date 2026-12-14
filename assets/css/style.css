@@ -862,6 +862,62 @@ main.no-bio {
   font-weight: 700;
   color: var(--link);
 }
+/* a logo that is its own badge (experience.yml `logo_fill`) fills the tile */
+.timeline-logo.is-fill {
+  padding: 2px;
+}
+/* companies under this one (experience.yml `subsidiaries`): a column on
+   the right of the parent's card, behind a dashed divider */
+.timeline-subs {
+  flex: 0 1 auto;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  padding: 0 0 0 14px;
+  list-style: none;
+  border-left: 2px dashed var(--line);
+}
+.timeline-sub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.timeline-subs[hidden],
+.timeline-sub[hidden] {
+  display: none;
+}
+.timeline-sub-logo {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  object-fit: contain;
+  background: var(--logo-plate);
+  mix-blend-mode: var(--logo-blend);
+  border: 2px solid var(--line);
+}
+.timeline-sub-body {
+  min-width: 0;
+}
+.timeline-sub-title {
+  margin: 1px 0 0;
+  font-size: 0.85em;
+  line-height: 1.25;
+}
+.timeline-sub-role {
+  display: block;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+.timeline-sub-company {
+  display: block;
+  font-weight: 700;
+  color: var(--link);
+}
 .timeline-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1666,5 +1722,24 @@ ul.skill-list {
     width: 48px;
     height: 48px;
     padding: 5px;
+  }
+  .timeline-subs {
+    flex-shrink: 0;
+    padding-left: 10px;
+  }
+  .timeline-sub-logo {
+    width: 32px;
+    height: 32px;
+    padding: 3px;
+  }
+  /* only the logo fits beside the parent here: the text stays for
+     screen readers */
+  .timeline-sub-body {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

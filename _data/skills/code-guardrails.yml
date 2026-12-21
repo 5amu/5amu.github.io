@@ -1,0 +1,82 @@
+# The code-guardrails agent skill: the SKILL.md served to `npx skills add`
+# (see skills/code-guardrails/). The page there carries the human-facing title
+# and summary; this file holds only what goes into SKILL.md.
+# description: the trigger text agents read to decide when to use the skill.
+# body: the Markdown instructions, served verbatim (data files get no Liquid
+#   and no Markdown conversion). Keep the two-space indent on every line.
+description: "Always apply when writing, reviewing, refactoring, planning or discussing any code project, repository, feature, bug fix or CI setup: enforce rules as failing checks (strict types, lint, typed data access, tests, CI gates), never as prose."
+body: |
+  # Code guardrails
+
+  Goal: code that breaks the repo's rules cannot land. Guardrails are defined by what they enforce, not by tool. For each, pick the strongest mechanism the stack offers, in this order: compiler/type checker > linter/static analysis > test > automated CI job. Skip guardrails whose subject the repo lacks, and say which and why.
+
+  ## Workflow
+  1. Inventory: list guardrails that already exist and the ones you will add.
+  2. For each new check, in ONE change: add the check, fix every violation it finds, add a fixture test for the check, delete the prose it replaces.
+  3. Finish with the Done checklist.
+
+  ## Core principles
+  - A rule is a check, not a sentence. Every check fails with a message naming the fix (and the file to edit).
+  - Docs never restate code. Prose only for judgment calls no tool can check; keep it short.
+  - Bans turn on fully: no ratchets, allow lists, baselines or "fix later". Fix all violations now.
+  - A switched-off check is a failure: inline suppressions, type ignores, skipped/quarantined tests fail the build.
+  - Every check has a fixture test proving it catches bad cases and passes good ones.
+
+  ## 1. Types tell the truth
+  - Strictest type-checker settings; for untyped languages add a checker or runtime validation at every boundary.
+  - Unchecked reads (index, map lookup, optional field) are errors. Provide helpers (first/last/getOrFail, NonEmpty list) so the safe path is the short one.
+  - Ban escape hatches: non-null assertions, casts, any/dynamic, hand-written type guards. Narrow with real checks or derive types from schemas.
+  - Optional means absent; explicit null only where truly stored.
+  - Distinct id types (branded/newtype) per entity.
+
+  ## 2. Code shape (one lint command, all findings, fails on any)
+  - Per function: complexity <= 15, nesting <= 4, params <= 4, lines <= 100.
+  - Duplication detector (~50 tokens / 5 lines).
+  - No import cycles; enforced module boundaries (shared code depends on neither server nor client).
+  - One formatter, checked automatically.
+  - Nothing unused: files, deps, exports, locals.
+  - No code comments except tool directives. Reasons go in one architecture doc; shortcuts in one known-hacks list (remove entries when fixed). No ADR files; references to architecture-doc headings must resolve.
+  - Registries, not hubs: new kinds/routes/plugins self-register from their own file.
+  - UI only from the component kit and design tokens; no raw controls or inline styles.
+  - One way to do each thing; merge duplicate helpers; replace sleeps with explicit waits.
+
+  ## 3. Data access
+  - Typed queries: row shapes declared and verified against a DB built fresh from migrations (e.g. SafeQL, sqlc, compile-time checked queries). In tests, validate every row, no opt-out.
+  - One door for raw SQL and one function for DDL; lint bans them elsewhere.
+  - Dynamic queries carry column types; values checked before read, errors name query and column; writes reject what readers would reject.
+  - Applied migrations are immutable: lint fails on edit/delete of migrations on main.
+  - Easy-to-forget rules become lint rules.
+
+  ## 4. API routes
+  - Single registration path from a route table holding params/query/body schemas; handlers get typed, validated input.
+  - Server refuses to start if a route was registered another way.
+  - Every route documented exactly once; API docs generated from the same table.
+
+  ## 5. Concurrency models (only if locks, queues or workflows exist)
+  - Model concurrent parts in TLA+ or similar: locks and order, states written, leases, retries.
+  - One pinned (version + checksum) command runs all configs and, on success, writes a stamps file of hashes of modelled sources. Only way to stamp.
+  - Lint fails on changed/missing stamped files, new files in modelled folders, or model README citations that no longer exist.
+  - Stamp updates without model changes must justify why behaviour is unchanged.
+
+  ## 6. Tests that judge the tests
+  - Mutation testing on core modules via a scope file (module, min score, test files).
+  - Per change, mutate only changed runtime lines; surviving mutants fail unless listed in an ignore file with an equivalence reason (and the entry fails if its line changes). Cache results; full run is manual.
+  - A bug fix must add a guard (test, tested lint check or invariant) covering the whole bug class. Docs-only changes exempt.
+  - Invariants run against real data and report breaches.
+
+  ## 7. Repo hygiene
+  - Each folder's agent-instructions file lists every source file, no stale entries. Root instructions file stays small: only what no check can catch.
+  - Base images pinned by digest; downloaded tools pinned by checksum.
+  - Runtime version declared once and checked everywhere it appears.
+  - No script/workflow/compose file prints secrets.
+  - Checks run isolated, never touching live environments.
+
+  ## 8. Every change passes every check
+  - No path filters or skipped checks: type check, lint, dependency audit (fail on high), model check, query-type check, full tests, browser tests, changed-line mutation, benchmark smoke.
+  - Benchmark smoke fails if a page is clearly slower or runs more DB statements than base.
+  - Building the deployable runs type check and lint.
+
+  ## Done means
+  - Every guardrail has a failing check whose message names the fix, or a stated reason it does not apply.
+  - Every check has a fixture test.
+  - The prose each check replaced is deleted.

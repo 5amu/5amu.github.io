@@ -955,10 +955,11 @@ main.no-bio {
 }
 
 /* skills callout (home): pitch + button beside an `ls skills/` listing,
-   two columns of names */
+   two columns of names; the listing takes the width its longest names need,
+   so they never break, and the pitch gets the rest */
 .skills-callout {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 22px 30px;
   padding: 22px 24px;
 }
@@ -988,19 +989,25 @@ main.no-bio {
 }
 .skills-callout-ls ul {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 20px;
+  grid-template-columns: repeat(2, max-content);
+  gap: 8px 32px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .skills-callout-name {
   font-weight: 700;
+  white-space: nowrap;
 }
 @media (max-width: 720px) {
   .skills-callout {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+  }
+}
+@media (max-width: 440px) {
+  .skills-callout-ls ul {
+    grid-template-columns: max-content;
   }
 }
 

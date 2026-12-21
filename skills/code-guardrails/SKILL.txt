@@ -1,0 +1,5 @@
+---
+layout: skill-md
+skill: code-guardrails
+permalink: /skills/code-guardrails/.well-known/agent-skills/code-guardrails/SKILL.md
+---

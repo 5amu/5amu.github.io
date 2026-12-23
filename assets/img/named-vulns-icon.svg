@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#e2ded4"/>
+  <!-- hard offset shadow -->
+  <rect x="124" y="220" width="800" height="640" fill="#1c1c1c"/>
+  <!-- name tag: paper card with an accent header band -->
+  <rect x="96" y="192" width="800" height="640" fill="#efece5" stroke="#1c1c1c" stroke-width="10"/>
+  <rect x="101" y="197" width="790" height="236" fill="#0f6b52"/>
+  <line x1="96" y1="433" x2="896" y2="433" stroke="#1c1c1c" stroke-width="10"/>
+  <text x="496" y="330" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="128" letter-spacing="6" fill="#efece5">HELLO</text>
+  <text x="496" y="396" text-anchor="middle" font-family="IBM Plex Mono" font-weight="500" font-size="46" fill="#efece5">my name is</text>
+  <!-- the CVE id, crossed out -->
+  <text x="496" y="528" text-anchor="middle" font-family="IBM Plex Mono" font-weight="500" font-size="52" fill="#1c1c1c">CVE-2026-109618</text>
+  <line x1="246" y1="514" x2="746" y2="506" stroke="#eb6834" stroke-width="7" stroke-linecap="round"/>
+  <!-- the nickname -->
+  <g font-family="Space Grotesk" font-weight="700" font-size="168" text-anchor="middle">
+    <text x="506" y="728" fill="#0f6b52">*2Shell</text>
+    <text x="496" y="718" fill="#1c1c1c">*2Shell</text>
+  </g>
+</svg>

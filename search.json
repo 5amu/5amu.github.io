@@ -4,6 +4,7 @@
 {% for post in site.posts %}{
   "title": {{ post.title | jsonify }},
   "url": {{ post.url | jsonify }},
+  "description": {{ post.description | jsonify }},
   "categories": {{ post.categories | jsonify }},
   "content": {{ post.content | strip_html | normalize_whitespace | jsonify }}
 }{% unless forloop.last %},{% endunless %}

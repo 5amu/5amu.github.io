@@ -1,0 +1,33 @@
+---
+---
+{%- comment -%}
+  ARD / AI Catalog manifest (agenticresourcediscovery.org, ai-catalog.io): one
+  entry per skill. `queries` in skills/<name>/index.html becomes
+  representativeQueries, which registries index the entry by (2 to 5 of them).
+{%- endcomment -%}
+{%- assign domain = site.url | split: "//" | last -%}
+{%- assign skill_pages = site.pages | where: "layout", "skill" | sort: "title" -%}
+{
+  "specVersion": "0.9",
+  "host": {
+    "displayName": {{ site.data.author.name | jsonify }},
+    "documentationUrl": {{ "/llms.txt" | absolute_url | jsonify }}
+  },
+  "entries": [
+    {%- for skill_page in skill_pages %}
+    {%- assign name = skill_page.skill %}
+    {%- capture identifier %}urn:air:{{ domain }}:{{ name }}:skill{% endcapture %}
+    {%- capture skill_url %}{{ skill_page.url | absolute_url }}.well-known/agent-skills/{{ name }}/SKILL.md{% endcapture %}
+    {
+      "identifier": {{ identifier | jsonify }},
+      "displayName": {{ skill_page.title | jsonify }},
+      "type": "application/agent-skills+md",
+      "url": {{ skill_url | jsonify }},
+      "digest": {{ site.data.skill_digests[name] | jsonify }},
+      "description": {{ skill_page.description | normalize_whitespace | jsonify }},
+      "tags": {{ skill_page.tags | jsonify }},
+      "representativeQueries": {{ skill_page.queries | jsonify }}
+    }{% unless forloop.last %},{% endunless %}
+    {%- endfor %}
+  ]
+}

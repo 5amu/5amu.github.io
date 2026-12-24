@@ -45,4 +45,6 @@ defaults:
       path: "blog.md"
     values:
       image: "https://avatars.githubusercontent.com/u/39925709?v=4"
+# Jekyll skips dotfolders unless they are listed here
+include: [".well-known"]
 exclude: ["sitemap.xml", "feed.xml", "LICENSE", "README.md", "CLAUDE.md", "Gemfile", "Gemfile.lock"]

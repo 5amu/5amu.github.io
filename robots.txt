@@ -1,7 +1,13 @@
 ---
 ---
+# Content-Signal (contentsignals.org): search indexing and use in AI answers are
+# welcome, training AI models on this content is not.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
+
+# The agent skills published here, as an AI Catalog
+Agentmap: {{ site.url }}{{ site.baseurl }}/.well-known/ai-catalog.json
 
 # A structured, LLM-friendly index of this site's content:
 # {{ site.url }}{{ site.baseurl }}/llms.txt

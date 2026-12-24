@@ -23,6 +23,8 @@ Site of {{ site.data.author.name }}, {{ site.data.author.description | strip_htm
 - [{{ skill_page.title }}]({{ skill_page.url | absolute_url }}): {{ skill_page.description | normalize_whitespace }} Install: `npx skills add {{ site.url }}{{ site.baseurl }}/skills/{{ skill_page.skill }}`
 {%- endfor %}
 
+Machine-readable indexes: [Agent Skills discovery index]({{ site.url }}{{ site.baseurl }}/.well-known/agent-skills/index.json), [AI Catalog]({{ site.url }}{{ site.baseurl }}/.well-known/ai-catalog.json).
+
 ## Feeds
 
 - [Atom feed]({{ site.url }}{{ site.baseurl }}/feed.xml)

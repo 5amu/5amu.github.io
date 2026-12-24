@@ -1,6 +1,10 @@
 title: "5amu:~$"
 description: "Valerio Casalino: offensive security, vulnerability management and cybersecurity research."
 markdown: kramdown
+# No theme: every layout, include and stylesheet is the site's own. Without
+# this, the github-pages gem defaults to jekyll-theme-primer, whose
+# assets/css/style.scss overwrites assets/css/style.css in local builds.
+theme: null
 url: "https://5amu.github.io"
 baseurl: ""
 
@@ -45,6 +49,7 @@ defaults:
       path: "blog.md"
     values:
       image: "https://avatars.githubusercontent.com/u/39925709?v=4"
-# Jekyll skips dotfolders unless they are listed here
+# Jekyll skips dotfolders unless they are listed here. This one holds the
+# discovery files, and each skill's bundled files under skills/<name>/.
 include: [".well-known"]
-exclude: ["sitemap.xml", "feed.xml", "LICENSE", "README.md", "CLAUDE.md", "Gemfile", "Gemfile.lock"]
+exclude: ["sitemap.xml", "feed.xml", "LICENSE", "README.md", "CLAUDE.md", "Gemfile", "Gemfile.lock", "docs"]

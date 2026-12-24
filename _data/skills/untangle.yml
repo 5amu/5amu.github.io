@@ -1,0 +1,274 @@
+# The untangle agent skill: the SKILL.md served to `npx skills add`
+# (see skills/untangle/). The page there carries the human-facing title and
+# summary; this file holds only what goes into SKILL.md.
+# description: the trigger text agents read to decide when to use the skill.
+# body: the Markdown instructions, served verbatim (data files get no Liquid
+#   and no Markdown conversion). Keep the two-space indent on every line.
+# disable-model-invocation: true makes it manual-only (/untangle): it builds
+#   graphs and starts subagents, so it runs only when asked.
+# Bundled files (scripts/untangle.py) are static files under
+#   skills/untangle/.well-known/agent-skills/untangle/.
+disable-model-invocation: true
+description: "Audit code written by coding agents with a function-level call graph (code-review-graph) and report whether the work holds up. Raises hypotheses for dead or underused code, needless indirection, odd dependencies, reimplementation and repeated blocks, has fresh subagents try to refute them, checks the confirmed ones again in context, and writes a report with a result per hypothesis and an accept / accept with fixes / rework verdict. Diff mode against the merge-base by default, whole-repo mode on request. Reports only; never edits code. Use when the user runs /untangle or asks to audit what their coding agents built."
+body: |
+  # untangle
+
+  Audit code that coding agents wrote and report whether the work holds up. A function-level call graph raises suspicions, a verifier that didn't raise them tries to disprove each one, and only what survives counts. The output is one report with the evidence, a result for every suspicion and a verdict.
+
+  You report. You never edit the audited code, and you don't offer to fix what you find: an auditor that edits stops being independent.
+
+  ## Words
+
+  Use these words, in the report too:
+
+  - **Hypothesis**: a suspicion a graph metric raised, such as "this function has no callers". Don't call it an issue or a finding.
+  - **Verifier**: a fresh subagent given one hypothesis type's claims and locations and asked to disprove them.
+  - **Result**: what verification concluded about one hypothesis: confirmed, refuted or inconclusive. A confirmed hypothesis is a finding.
+  - **Second check**: the auditor's own look, after verification, at every finding in its context and at every duplicate the verifiers refuted. A finding stands, is debatable or is withdrawn; a refuted duplicate stays refuted or is reopened.
+  - **Noticed**: something a verifier saw beyond its claims. Nobody checked it, so it's reported apart and never counts in the verdict.
+  - **Verdict**: the overall judgement: accept, accept with fixes, or rework, with the reason.
+  - **Baseline**: the revision diff mode compares against.
+
+  The five hypothesis types:
+
+  - **Dead or underused code**: functions with no callers outside tests, or, in diff mode only, a helper in a shared module with one caller in another file.
+  - **Needless indirection**: pass-throughs that hand their own arguments, unchanged, to one other function and do nothing else, and abstractions with a single implementation. A short helper that computes something gives it a name; that isn't indirection.
+  - **Odd dependency**: an import or call cycle, or, in diff mode, a dependency between two modules (directories) that had no edge between them at the baseline. No layers are declared, so don't call it a layering violation. A directory and its own subdirectories using each other, with no cycle between files, isn't raised.
+  - **Reimplementation**: functions of five or more statement lines whose code is similar enough that one could replace the others. What counts is the code and the calls that are rare in the repository: scaffolding that many functions share (parsing a request, writing an error) weighs little. Copies come as one hypothesis naming every copy, each of them similar to every other, and a function is in one hypothesis at most. Copy-paste inside one function doesn't count, and the same code around different long literals (different SQL, say) ranks low, since the literals are what it does.
+  - **Repeated block**: a run of whole statements, five lines or more, that is the same, local names aside, inside functions that otherwise differ. The claim is about those lines, not about the functions. One hypothesis names every copy with its line range. Lines that much of the repository shares count as scaffolding, and a block isn't raised when a reimplementation hypothesis already covers its functions, or when calling a function would take as much as it saves. In diff mode the change must have added or touched a line of at least one copy.
+
+  ## Modes
+
+  - `/untangle`: **diff mode** against the merge-base with the default branch. Only what the change added or touched is judged, plus code the change left without callers and dependencies it added.
+  - `/untangle <ref>`: diff mode against that git ref (branch, tag or commit), used as given.
+  - `/untangle repo` (or the user asks for the whole repository): **whole-repo mode**. The codebase is judged as it stands, whoever wrote it.
+
+  ## 1. Preflight
+
+  1. Go to the repository root: `cd "$(git rev-parse --show-toplevel)"`. Outside a git repository, say so and stop.
+  2. Run `command -v code-review-graph`. If it's missing, give the user both install commands, say that either one is enough, and stop:
+
+     ```
+     pipx install code-review-graph
+     uv tool install code-review-graph
+     ```
+
+     Don't install it yourself. If only one of `pipx` and `uv` is on the machine, say which.
+
+     Use only the CLI commands below. Never run `code-review-graph install` or `init`: they rewrite agent configs and hooks. Don't register it as an MCP server either.
+  3. The bundled script is `scripts/untangle.py`, in the same directory as this SKILL.md. Resolve that directory once and use the absolute path, called `$UNTANGLE` below. It needs Python 3.10 or later and nothing else.
+
+  ## 2. Build the current graph
+
+  ```
+  python3 "$UNTANGLE" check --db .code-review-graph/graph.db   # is there a graph it can read?
+  code-review-graph update    # yes
+  code-review-graph build     # no graph yet, or one from another version
+  python3 "$UNTANGLE" check --db .code-review-graph/graph.db
+  ```
+
+  The graph lives in `.code-review-graph/`, which ignores itself in git. `check` prints the graph's size and languages. It reads the database of code-review-graph 2.4.x only. After an upgrade, `build` redoes a graph that an older version left behind; `update` would keep its old rows. If `build` fails, or the second `check` refuses the schema version, relay the message and stop.
+
+  The graph holds the files git tracks and the untracked ones it doesn't ignore, so new code counts before it's staged. Ignored files, submodules and git repositories nested in this one stay out (`git ls-files --others --exclude-standard` prints a nested one as a folder ending in `/`). The report must name any of them that hold source code as not audited. The script leaves untangle's own installed files out and says so in `notes`.
+
+  ## 3. Build the baseline graph (diff mode)
+
+  Pick the baseline:
+
+  - A ref the user gave: `git rev-parse --verify "<ref>^{commit}"`.
+  - Otherwise the merge-base with the default branch. Take the default branch as `git symbolic-ref --quiet --short refs/remotes/origin/HEAD` returns it (`origin/main`, say), since a local branch can be stale or missing. Without a remote HEAD, use the first of `main` and `master` that exists. Then `BASELINE=$(git merge-base HEAD <default>)`.
+
+  If `git diff --quiet "$BASELINE"` succeeds and there are no untracked source files, the change is empty: say so, suggest whole-repo mode, and stop.
+
+  Build the baseline graph in a temporary worktree with its own data directory, so the repository's own graph stays untouched:
+
+  ```
+  TMP=$(mktemp -d)
+  git worktree add --detach "$TMP/tree" "$BASELINE"
+  code-review-graph build --repo "$TMP/tree" --data-dir "$TMP/graph" --skip-flows
+  ```
+
+  `--data-dir` also records the worktree in `~/.code-review-graph/registry.json`. When the run ends, even if it fails partway, clean up all three:
+
+  ```
+  code-review-graph unregister "$TMP/tree"
+  git worktree remove --force "$TMP/tree"
+  rm -rf "$TMP"
+  ```
+
+  ## 4. Raise hypotheses
+
+  Diff mode:
+
+  ```
+  python3 "$UNTANGLE" hypotheses --db .code-review-graph/graph.db \
+    --baseline-db "$TMP/graph/graph.db" --out "$TMP/hypotheses.json"
+  ```
+
+  Whole-repo mode, with a temporary directory for the output that you remove at the end:
+
+  ```
+  TMP=$(mktemp -d)
+  python3 "$UNTANGLE" hypotheses --db .code-review-graph/graph.db --top 20 --out "$TMP/hypotheses.json"
+  ```
+
+  Read the JSON. `notes` says what the script set aside and why: generated files, dead-code candidates that a line of the repository's text looks like it uses, where the graph sees no edge, or that something reaches by a registered name, single-caller functions in whole-repo mode, cycles between nested directories. Carry every note into the report.
+
+  Generated files raise nothing: the fix would be in their generator. The script recognises them by the comment that opens the file (`Code generated ... DO NOT EDIT`, `@generated`), a `linguist-generated` attribute or their path (a `generated/` folder, `.pb.go`), and what they use still counts as used. `hypotheses` maps each type (`dead`, `indirection`, `dependency`, `reimplementation`, `block`) to a ranked list. Each entry has an `id` (D1, I1, O1, R1, B1...), a `kind`, the `symbol`, a `location` (`path:line`), a one-sentence `claim` and the graph `evidence`. In diff mode `changed_symbols` lists what the change touched. In whole-repo mode each type keeps its top 20 by the script's ranking and `unverified_candidates` holds the rest: don't verify them. Candidates marked `demoted` (with `text_uses`, `type_registered_by_name`, `listed_in_generated_bindings` or `file_used_only_by_tests` in their evidence) are never among the hypotheses, in either mode: most are reached through something the graph can't see. `text_uses` gives the lines that suggest it; the next two give the line that hands the function's type over under a name (to a scripting engine, an RPC server, a plugin registry) or the generated declaration that lists it. A function that lost its last caller in the change is never demoted. In diff mode the demoted ones are the only `unverified_candidates`; verify them only if the user asks.
+
+  Dead code is ranked by how unlikely a use is: first the functions whose name appears nowhere else in the repository's text (`name_elsewhere`), then the ones only tests name, then the ones something else names, with the line. Length only breaks ties. `public_api`, when it's there, is why other repositories could use the function; step 6 needs it. `unverified_in_the_same_file` lists the dead-code candidates next to a hypothesis that didn't make the top 20.
+
+  Every hypothesis goes to verification, including the ones you think are obviously right or wrong. Your opinion of a hypothesis isn't a result.
+
+  ## 5. Verify
+
+  Start one verifier per type that has hypotheses, all at once. A verifier never gets more than 15: split a longer list, in order, into as few batches as that allows, equal in size (20 make two of 10). Each verifier is a fresh subagent, and its prompt contains only:
+
+  - the repository path, and that it must not modify any file;
+  - which paths it may leave out of its searches: `.git`, dependency folders (`node_modules`, `vendor`), build output, and other checkouts of the repository (`.claude/worktrees/`, other git worktrees). Nothing else, and never a file type: a template or page language the graph doesn't parse is where it's blind;
+  - that it must not open or search `untangle/` at the repository root: past reports hold earlier results, and a verifier that reads them is no longer independent;
+  - for each hypothesis: its id, its claim and its location, and nothing else from the JSON, with one exception: when the evidence has `taken_for_a_field_or_type`, pass those lines as places to check. The script read them as a field or a type of the same name, but one could be the function passed as a value;
+  - the refutation checklist for its type, below (for reimplementation, the one for repeated blocks too);
+  - the answer format, below.
+
+  Don't pass on the metrics, the ranking or your own view. The point is a reader who didn't raise the suspicion and is trying to knock it down.
+
+  Tell each verifier: "Try to disprove each claim. Read the code, search the whole repository as text (strings, configs, templates and build files included, not only code) and check every item on the checklist. Confirm a claim only when the attempt to disprove it fails. Give exact `path:line` references you have read, never approximate ones."
+
+  **Dead or underused code.** Refuted when the function is reached in a way the graph can't see:
+
+  - framework registration: decorators, routes, CLI entry points in package metadata (`pyproject.toml` scripts, `package.json` `bin`/`exports`), plugin registries, DI containers, signal or event handlers;
+  - dynamic dispatch: `getattr`, reflection, lookup by a string name, handler tables, callbacks passed as values (`Thread(target=f)`), methods of an object registered under a name with a scripting engine, an RPC server or a template;
+  - an override or interface implementation called through the base type;
+  - a public API: exported from the package's `__init__`/index or documented for users;
+  - other languages, scripts, build files or generated code calling it by name.
+
+  A single-caller claim is refuted when the function is a coherent unit worth its name. Confirm it only when the function exists for reuse that isn't happening: parameters, options or branches its one caller never uses, or a generic helper placed in a shared module for one call site.
+
+  **Needless indirection.** Refuted when the extra layer earns its place: it adapts a signature, types or defaults; adds error handling, logging, caching or validation; gives a public API a stable name; is a seam that tests replace; or keeps a boundary the codebase keeps elsewhere (routes calling services, not the store). A single-implementation abstraction is refuted when tests provide another implementation, it's a documented extension point, or a framework requires it.
+
+  **Odd dependency.** A cycle is refuted when an edge exists only for type checking (`TYPE_CHECKING`, `import type`), only through a package `__init__` re-export, or only in tests. A cycle between directories with no cycle between files is refuted when every edge one way is to a leaf (a file that imports nothing from the other side) shared on purpose, as its comments or its users show. A new module edge is refuted when the target is a shared lower-level module that comparable modules already use the same way. Confirm it when it reaches upward (lower-level code calling higher-level code), or bypasses a module that already wraps the target.
+
+  **Reimplementation.** Read every copy the claim names, and look for more copies, inlined ones included. Confirm when they compute the same result for the same inputs and one could call the other, or when they differ only in names, types, values and the functions they call and one shared function would pass tests 2 and 3 below; say which copies the confirmation covers, and confirm for those alone when only some hold. When the functions do different work but share a block, judge the block by the rule below, and if it passes, confirm for the block alone, with its line ranges. Refute when their behaviour differs in a way that matters and no block passes, when only the shape is alike (accessors, lists of values that are what each function is for, the same structure around different statements), or when the copies are deliberately separate (generated code, versions kept for compatibility).
+
+  **Repeated block.** Compare the copies line by line, and look for more. Confirm when all three hold:
+
+  1. The lines are one contiguous run of whole statements, five lines or more, the same in every copy apart from names, and they do work: something besides declarations, argument parsing, log lines and plain error returns.
+  2. One function could hold them, in a place every copy can import without a cycle. It takes four parameters at most, leaving out those every copy itself receives and only passes on. A value or a function the copies already use may be a parameter; a flag that picks a behaviour may not. It hands back two values at most, besides an error.
+  3. With a call in place of each copy, behaviour stays the same and the code gets shorter. Count it: the lines of all the copies, against the new function plus what stays at each copy (the call, its error check, a closure written for it). A cleanup line that has to run when the caller ends (a `defer`, say) can stay with the caller: judge the block without it.
+
+  Refute when one of them fails, naming it, or when the language or the framework imposes the repetition (a signature it requires, a lock that must stay held for the lines after the block). That a block is short, familiar or "just scaffolding" is no reason by itself: put it under Against. Confirm for the copies that pass when only some do. The smallest fix gives the function's signature.
+
+  Answer format, one block per hypothesis:
+
+  ```
+  <id>: confirmed | refuted | inconclusive
+  For: <evidence that supports the claim, with path:line>
+  Against: <evidence against it, with path:line, or "none found">
+  Why: <one sentence>
+  Smallest fix: <confirmed only: the least change that removes it, and whether it is local (delete or inline a function, call the existing one, move one file, drop one import, merge private functions of one file or package) or structural (it changes a module boundary, a public API or the design across packages)>
+  Noticed: <optional: something real you read beyond the claim, with path:line, such as more copies, a related block or a probable bug. Don't go looking for it>
+  ```
+
+  Inconclusive means the verifier couldn't settle it (a dynamic call it can't trace, say). It isn't a softer confirmed.
+
+  If you can't start subagents, verify each type yourself, in turn, with the same checklist and format. The report must then say that verification was not independent.
+
+  ## 6. Check the findings in context
+
+  A verifier tests whether a claim is true. A true claim can still describe code that is right as it is, and a verifier can write the reason down and confirm anyway. So once every verifier has answered, and before you think about the verdict, check each confirmed hypothesis yourself. Don't work from the verifier's account; open the code and read:
+
+  - the function, with its comments and documentation;
+  - its callers, and its siblings: the functions around it that do the same kind of job, and what that package usually does;
+  - the tests that use it;
+  - its history (`git log -L <start>,<end>:<path>`, `git log -S <name>`) when the code doesn't say why it's there.
+
+  Then answer three questions. Is the claim still true in this context? Is there a reason for the code to be like this: a purpose its comment states, a convention its siblings follow, a type or a visibility it provides? Would the smallest fix leave the code better, given what it costs or breaks (call sites to change, visibility, behaviour)?
+
+  Give each finding one outcome, with a one-sentence reason that cites a `path:line` you read:
+
+  - **stands**: the claim holds, nothing in the code justifies it, and the fix is worth its cost.
+  - **debatable**: the claim holds, but a reason or the cost makes leaving the code as it is just as sensible. When in doubt, this is the outcome.
+  - **withdrawn**: a line you can cite shows that the claim is wrong, or that the code is like this on purpose and the fix would make it worse. A feeling that it's fine isn't enough.
+
+  A dead function that is public API is debatable at most: no use in this repository doesn't prove that nobody uses it. What makes it public is the repository, not the spelling of its name. Two things have to hold:
+
+  - another project can import it: a capitalised name in a Go package that is neither `main` nor under `internal/`, a name that a published npm package exports, a name without a leading underscore in a packaged Python module, or whatever the language's rule is;
+  - the repository offers itself for import: its documentation shows how to, or it has no program of its own to run. An application, a command-line tool that documents only how to install it, or a private or unpublished package has no public API, however many names it exports.
+
+  `public_api` in the evidence says that the script found both, and where. Its absence isn't an answer for other languages, so apply the two conditions yourself. Such a finding still stands when you can cite that it isn't public after all, or that it's plainly broken: it can't do what its name or comment says for any caller. Either way the reason says what to check before deleting it: who imports the package (the registry's list of dependents, a code search), and whether to deprecate it first.
+
+  Then re-read every refuted reimplementation and repeated-block hypothesis. A verifier can refute two functions for being different and pass over the lines they share. Hold them to the repeated-block rule in step 5. Reopen one only when you would say that it stands, and only with the evidence in hand: the line range of the same lines in each copy, the first and last of them quoted, and the signature of the function that would replace them. Without all three it stays refuted. An impression that they look alike isn't enough to reopen, just as one that the code is fine isn't enough to withdraw.
+
+  For each dead function that verifiers confirmed, take its `unverified_in_the_same_file` list into "Noticed, not verified": dead code comes in clusters, and whoever deletes one should look at the others.
+
+  Add no findings of your own, leave the other refuted and all inconclusive hypotheses alone, don't turn what verifiers noticed into findings, and never change a verifier's result: the report shows both opinions. You raised these hypotheses, so this check isn't independent, and the report says so.
+
+  ## 7. Write the report
+
+  Write the report to `untangle/<date>-<ref>.md` at the repository root, where `<date>` is today as `YYYY-MM-DD` and `<ref>` is the audited branch name with `/` replaced by `-` (the short commit hash on a detached HEAD). Add `-2`, `-3` and so on if the file exists. Create `untangle/` if needed. Whether to commit or gitignore it is the repository owner's call, so leave `.gitignore` alone.
+
+  Pick the verdict from the findings that stand, the reopened ones included, and from their smallest fixes. Findings that one fix removes count as one. Debatable findings don't drive it: name them in the reason. Withdrawn ones and what verifiers noticed don't count.
+
+  - **accept**: nothing stands, or at most two findings do and each is a leftover: its fix only deletes code (an unused function, a pass-through).
+  - **accept with fixes**: more than that stands (a third leftover, or any finding whose fix moves, merges or rewrites code), and so does the design. The fixes are local, or a structural one can be made on its own without rethinking the rest. A cycle or upward dependency whose smallest fix is moving one file or dropping one import belongs here.
+  - **rework**: the design itself needs another pass. Either the structural fixes, taken together, change how the main parts fit (one alone rarely does; say why if it does), or, in diff mode, local fixes are needed in three or more modules: a change whose fixes land everywhere was built the wrong way, so the structure itself needs another pass. In whole-repo mode, local fixes never add up to rework, however many modules they touch: a codebase that size always spreads them. Say how many there are and where in the reason instead.
+
+  Check a verifier's "Smallest fix", its local or structural label included, against the code you read; if they disagree, use what the code shows and say so. Write the verdict once, from this rule: don't move it to another category afterwards because a hypothesis type sounds serious. If inconclusive, debatable or reopened results could swing the verdict, say the verdict is provisional and name them. Never give a score.
+
+  Use this layout:
+
+  ```markdown
+  # untangle: <ref>, <date>
+
+  - Mode: diff against <baseline short hash> (<merge-base with main | ref given>) | whole repository
+  - Audited: <HEAD short hash>, <with | without> uncommitted changes
+  - Graph: code-review-graph <version>, <files> files, <functions> functions
+  - Verification: independent, one fresh subagent per type or batch of at most 15 | not independent: verified in the auditor's own context
+  - Second check: by the auditor, so not independent
+  - Not audited: <ignored source files, submodules, nested repositories, files in languages code-review-graph doesn't parse, or "nothing">
+  - Set aside by the script: <each note from the JSON's `notes`, or "nothing">
+
+  ## Verdict
+
+  **<accept | accept with fixes | rework>**: <the reason in one to three sentences, naming the findings it rests on and the debatable ones>
+
+  ## Results
+
+  The verifiers' results, then what the second check made of the confirmed ones and how many refuted ones it reopened:
+
+  | Type | Confirmed | Refuted | Inconclusive | Stands | Debatable | Withdrawn | Reopened |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Dead or underused code | 0 | 0 | 0 | 0 | 0 | 0 | - |
+  | Needless indirection | 0 | 0 | 0 | 0 | 0 | 0 | - |
+  | Odd dependencies | 0 | 0 | 0 | 0 | 0 | 0 | - |
+  | Reimplementation | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+  | Repeated blocks | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+  ## Hypotheses
+
+  ### Dead or underused code
+
+  #### D1: <claim>
+
+  - Result: **confirmed | refuted | inconclusive**
+  - Location: `path:line`
+  - Graph evidence: <the relevant fields of the script's evidence, in words>
+  - For: <from the verifier>
+  - Against: <from the verifier>
+  - Why: <from the verifier>
+  - Smallest fix: <from the verifier, confirmed only>
+  - Second check: **stands | debatable | withdrawn | reopened**: <the reason, with path:line; for a reopened one the evidence step 6 asks for and the smallest fix. Leave the line out for other refuted or inconclusive ones. Withdrawn findings stay in the report>
+
+  (the same for the other types; write "No hypotheses." under a type with none)
+
+  ## Noticed, not verified
+
+  (What verifiers noticed beyond their claims, one line each with path:line and the hypothesis they were on, then the script's unverified candidates in the files of confirmed dead functions, one line per file. Nobody checked it. Write "Nothing." when there is none.)
+
+  ## Unverified candidates
+
+  (Per type: how many there are, and how many are `demoted`. In whole-repo mode, then the claim and location of the next 15 that aren't demoted, by rank, and the first 10 demoted dead-code ones, each with the line that set it aside when it has one (a candidate whose file only tests use has none). Don't list the rest: a reader can rerun the script for them. Write "None." when there are none.)
+  ```
+
+  Finish by telling the user the report's path, the verdict, the confirmed/refuted/inconclusive counts and how many findings stand, are debatable, were withdrawn and were reopened. List the ones that stand or were reopened, one line each, and say how many things were noticed but not verified. Don't offer to fix anything.

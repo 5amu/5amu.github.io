@@ -25,8 +25,12 @@
           <div class="card skill-hero">
             <p class="skill-card-desc">{{ page.description | escape }}</p>
             {% include skill-install.html name=page.skill %}
+            {% comment %} Bundled files: static files under the skill's served folder, as in skill-index.html. {% endcomment %}
+            {% capture skill_dir %}/skills/{{ page.skill }}/.well-known/agent-skills/{{ page.skill }}/{% endcapture %}
+            {% assign bundled = site.static_files | where_exp: "f", "f.path contains skill_dir" | map: "path" | sort %}
             <p class="skill-links">
               <a href="{{ page.url | relative_url }}.well-known/agent-skills/{{ page.skill }}/SKILL.md">raw SKILL.md</a>
+              {% for path in bundled %}{% assign rel = path | split: skill_dir | last %}<a href="{{ path | relative_url }}">{{ rel }}</a>{% endfor %}
             </p>
           </div>
           {% comment %}

@@ -2,15 +2,24 @@
   Well-known discovery index (v1: name, description, files) scoped to one
   skill. For https://host/skills/<name> the skills CLI fetches
   /skills/<name>/.well-known/agent-skills/index.json, then <name>/SKILL.md
-  next to it. Paths are relative to the index, so no hostname is baked in.
+  and every other entry of `files` next to it. Paths are relative to the
+  index, so no hostname is baked in.
+
+  Bundled files (scripts, references) are plain static files stored at their
+  served path, skills/<name>/.well-known/agent-skills/<name>/..., so `files`
+  is derived from site.static_files and never needs a hand-kept list.
+  SKILL.md is a generated page, not a static file, so it's listed first
+  explicitly (the CLI rejects an entry without it).
 {%- endcomment -%}
 {%- assign skill = site.data.skills[page.skill] -%}
+{%- capture skill_dir %}/skills/{{ page.skill }}/.well-known/agent-skills/{{ page.skill }}/{% endcapture -%}
+{%- assign bundled = site.static_files | where_exp: "f", "f.path contains skill_dir" | map: "path" | sort -%}
 {
   "skills": [
     {
       "name": {{ page.skill | jsonify }},
       "description": {{ skill.description | jsonify }},
-      "files": ["SKILL.md"]
+      "files": ["SKILL.md"{% for path in bundled %}{% assign rel = path | split: skill_dir | last %}, {{ rel | jsonify }}{% endfor %}]
     }
   ]
 }

@@ -1,20 +1,25 @@
 ---
 ---
 {%- comment -%}
-  Site-wide Agent Skills discovery index (v0.2.0, digests required). It points
-  at the per-skill SKILL.md files, so nothing is served twice. Digests come
-  from _data/skill_digests.yml: run bin/skill-digests.rb after changing a skill.
+  Site-wide Agent Skills discovery index (v0.2.0, digests required). An entry is
+  one artifact: the skill's SKILL.md, or for a skill with bundled files the
+  archive next to this index. bin/skill-digests.rb builds the archives and
+  _data/skill_digests.yml: run it after changing a skill.
 {%- endcomment -%}
 {%- assign skill_pages = site.pages | where: "layout", "skill" | sort: "title" -%}
+{%- assign static_paths = site.static_files | map: "path" -%}
 {
   "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
   "skills": [
     {%- for skill_page in skill_pages %}
     {%- assign name = skill_page.skill %}
+    {%- capture archive %}/.well-known/agent-skills/{{ name }}.tar.gz{% endcapture %}
     {%- capture skill_url %}{{ skill_page.url | relative_url }}.well-known/agent-skills/{{ name }}/SKILL.md{% endcapture %}
+    {%- assign type = "skill-md" %}
+    {%- if static_paths contains archive %}{% assign type = "archive" %}{% assign skill_url = archive | relative_url %}{% endif %}
     {
       "name": {{ name | jsonify }},
-      "type": "skill-md",
+      "type": {{ type | jsonify }},
       "description": {{ site.data.skills[name].description | jsonify }},
       "url": {{ skill_url | jsonify }},
       "digest": {{ site.data.skill_digests[name] | jsonify }}

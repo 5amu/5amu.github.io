@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "jekyll",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "export GEM_HOME=\"$(ruby -e 'print Gem.user_dir')\"; export PATH=\"$GEM_HOME/bin:$PATH\"; exec bundle exec jekyll serve --port \"${PORT:-4000}\""
+      ],
+      "port": 4000
+    }
+  ]
+}

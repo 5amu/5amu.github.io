@@ -1,0 +1,13 @@
+---
+layout: skill
+skill: untangle
+title: untangle
+tags:
+  - code
+  - review
+queries:
+  - "check whether the code my agent wrote on this branch holds up"
+  - "find dead code and duplicated functions in this repository"
+  - "did my coding agent write helpers we already had?"
+description: "Audits code written by coding agents, using the call graph that code-review-graph builds. It looks for dead code, needless wrappers, odd dependencies, reimplemented functions and repeated blocks. Fresh subagents try to disprove every finding, and a second check marks the rest as standing or debatable. You get a report to weigh before changing anything. It skips generated files and never edits code."
+---

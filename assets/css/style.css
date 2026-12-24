@@ -1406,6 +1406,68 @@ ul.skill-list {
 .skill-hero .skill-card-desc {
   margin-top: 0;
 }
+/* a skill page's top card: the summary beside the skill's files, listed as
+   `tree` would print them. The connectors are drawn on nested lists: each
+   item draws its elbow, and all but the last carry the line on down. */
+.skill-hero-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  align-items: start;
+  gap: 18px 30px;
+}
+.skill-tree {
+  padding: 14px 18px;
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+  background: var(--code-bg);
+  border: var(--bw) solid var(--line);
+}
+.skill-tree .hero-cmd {
+  margin-bottom: 6px;
+}
+.skill-tree-root {
+  margin: 0;
+  line-height: 1.9;
+}
+.skill-tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skill-tree li {
+  position: relative;
+  padding-left: 24px;
+  line-height: 1.9;
+}
+.skill-tree li::before,
+.skill-tree li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 6px;
+  border-left: 1.5px solid var(--muted);
+}
+.skill-tree li::before {
+  width: 12px;
+  height: 0.95em;
+  border-bottom: 1.5px solid var(--muted);
+}
+.skill-tree li:not(:last-child)::after {
+  height: 100%;
+}
+.skill-tree a {
+  font-weight: 700;
+}
+.skill-tree-note {
+  margin: 8px 0 0;
+  font-size: 0.86em;
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .skill-hero-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* the install command: a one-line terminal with a copy button bolted on */
 .skill-install {
   display: flex;

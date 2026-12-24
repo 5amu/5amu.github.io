@@ -1,0 +1,5 @@
+---
+layout: skill-md
+skill: code-guardrails
+permalink: /skills/code-guardrails/raw/SKILL.md.txt
+---

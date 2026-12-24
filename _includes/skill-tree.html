@@ -1,0 +1,43 @@
+{%- comment -%}
+  The files of skill `include.name` as a small `tree` listing, SKILL.md first,
+  then the bundled files (static files under the skill's served folder, as in
+  skill-index.html) with their folders at any depth. Each file links to its
+  copy under /skills/<name>/raw/, whose .txt extension makes GitHub Pages send
+  it as text/plain: at its installed path a .py downloads instead of opening.
+{%- endcomment -%}
+{%- capture skill_dir %}/skills/{{ include.name }}/.well-known/agent-skills/{{ include.name }}/{% endcapture -%}
+{%- capture raw_dir %}/skills/{{ include.name }}/raw/{% endcapture -%}
+{%- assign bundled = site.static_files | where_exp: "f", "f.path contains skill_dir" | map: "path" | sort -%}
+{%- assign file_count = bundled.size | plus: 1 -%}
+<div class="skill-tree">
+  <p class="hero-cmd"><span class="hero-cmd-prompt" aria-hidden="true">$</span> tree {{ include.name }}</p>
+  <p class="skill-tree-root">{{ include.name }}/</p>
+  <ul aria-label="Files in {{ include.name }}">
+    <li><a href="{{ raw_dir | relative_url }}SKILL.md.txt">SKILL.md</a></li>
+    {%- comment -%}
+      Paths are sorted, so a folder's files are contiguous: close the folders
+      the previous path was in and this one isn't, then open the new ones.
+    {%- endcomment -%}
+    {%- assign open = "" | split: "" -%}
+    {%- assign open_count = 0 -%}
+    {%- for path in bundled -%}
+      {%- assign rel = path | split: skill_dir | last -%}
+      {%- assign parts = rel | split: "/" -%}
+      {%- assign dir_count = parts.size | minus: 1 -%}
+      {%- assign shared = 0 -%}
+      {%- for part in parts limit: dir_count -%}
+        {%- if forloop.index > open_count or part != open[forloop.index0] -%}{%- break -%}{%- endif -%}
+        {%- assign shared = forloop.index -%}
+      {%- endfor -%}
+      {%- assign to_close = open_count | minus: shared -%}
+      {%- assign to_open = dir_count | minus: shared -%}
+      {%- for part in open limit: to_close %}</ul></li>{% endfor -%}
+      {%- for part in parts limit: to_open offset: shared %}<li>{{ part }}/<ul>{% endfor -%}
+    <li><a href="{{ raw_dir | append: rel | append: '.txt' | relative_url }}">{{ parts | last }}</a></li>
+      {%- assign open = parts -%}
+      {%- assign open_count = dir_count -%}
+    {%- endfor -%}
+    {%- for part in open limit: open_count %}</ul></li>{% endfor %}
+  </ul>
+  <p class="skill-tree-note">{{ file_count }} file{% if file_count != 1 %}s{% endif %}, click to read raw</p>
+</div>

@@ -23,7 +23,7 @@
             {% include skill-install.html name=skill_page.skill %}
             <p class="skill-links">
               <a href="{{ skill_page.url | relative_url }}">read the skill <span aria-hidden="true">&rarr;</span></a>
-              <a href="{{ skill_page.url | relative_url }}.well-known/agent-skills/{{ skill_page.skill }}/SKILL.md">raw SKILL.md</a>
+              <a href="{{ skill_page.url | relative_url }}raw/SKILL.md.txt">raw SKILL.md</a>
             </p>
           </li>
           {% endfor %}

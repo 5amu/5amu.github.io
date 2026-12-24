@@ -54,10 +54,21 @@
     }
 
     const input = document.createElement("input");
-    input.type = "password";
+    // Not type="password": password managers would offer logins for a flag.
+    // Bitwarden skips search fields but only honors data-bwignore as an opt-in;
+    // style.css masks the typed text instead.
+    input.type = "search";
     input.id = "decrypt-input";
     input.name = "flag";
     input.autocomplete = "off";
+    input.autocapitalize = "off";
+    input.spellcheck = false;
+    input.setAttribute("autocorrect", "off");
+    input.setAttribute("data-bwignore", "true"); // Bitwarden
+    input.setAttribute("data-1p-ignore", "true"); // 1Password
+    input.setAttribute("data-lpignore", "true"); // LastPass
+    input.setAttribute("data-form-type", "other"); // Dashlane
+    input.setAttribute("data-protonpass-ignore", "true"); // Proton Pass
     input.placeholder = "flag\u2026";
     input.required = true;
     form.appendChild(input);

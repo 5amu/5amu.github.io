@@ -1529,6 +1529,15 @@ ul.skill-list {
   background: var(--paper);
   border: var(--bw) solid var(--line);
   border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-text-security: disc; /* masked like a password, see encrypted-post.js */
+}
+.decrypt-gate input::-webkit-search-cancel-button {
+  display: none;
+}
+.decrypt-gate input::placeholder {
+  -webkit-text-security: none;
 }
 .decrypt-gate input:focus {
   outline: none;
